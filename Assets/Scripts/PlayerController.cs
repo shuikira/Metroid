@@ -57,7 +57,10 @@ public class MoveFoward : MonoBehaviour
     bool EstaEnElSuelo()
     {
         //Con un raycast detectamos si el jugador está tocando el suelo
+        Collider2D colliderPlayer = GetComponent<Collider2D>();
+        Vector2 origen = new Vector2(colliderPlayer.bounds.center.x, colliderPlayer.bounds.min.y-0.02f);
         RaycastHit2D hit = Physics2D.Raycast(transform.position + new Vector3(0, -2f, 0), Vector2.down, 0.2f);
+        
         if (hit.collider != null)
         {
             return true;
