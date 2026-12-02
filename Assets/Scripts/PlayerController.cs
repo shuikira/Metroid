@@ -14,6 +14,7 @@ public class PlayerController : MonoBehaviour
     private float horizontalInput;
     private bool jumpPressed;
     private GameDataControl gameData;
+    public Animator animator;
 
     [SerializeField] private int numLives = 3;
     [SerializeField] private float timeLevel = 60f;
@@ -28,6 +29,7 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         playerCollider = GetComponent<Collider2D>();
+        animator = GetComponent<Animator>();
     }
 
     void Start()
@@ -45,6 +47,8 @@ public class PlayerController : MonoBehaviour
         {
             invulnerabilityTimer -= Time.deltaTime;
         }
+
+        AnimarJugador();
     }
 
     void FixedUpdate()
@@ -140,5 +144,9 @@ public class PlayerController : MonoBehaviour
         {
             WinGame();
         }
+    }
+    void AnimarJugador()
+    {
+        
     }
 }

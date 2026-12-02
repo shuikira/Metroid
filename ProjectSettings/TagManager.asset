@@ -6,11 +6,13 @@ TagManager:
   tags:
   - Suelo
   - Enemy
+  - Ground
+  - Goal
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - TileMap
   - Water
   - UI
   - 
