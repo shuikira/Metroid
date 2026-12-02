@@ -1,103 +1,144 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
-public class MoveFoward : MonoBehaviour
+public class PlayerController : MonoBehaviour
 {
+    [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float jumpForce = 5f;
 
-    public float velocidad = 5f; // Velocidad de movimiento
-    private float inputHorizontal; // Variable para almacenar la entrada horizontal
-    public Rigidbody2D rb; // Referencia al Rigidbody2D del objeto
-    private SpriteRenderer spriteRenderer; // Referencia al SpriteRenderer del objeto
-    public float salto; // Fuerza del salto
-    private bool saltoPulsado; // Guarda si se ha pulsado salto para aplicarlo en el FixedUpdate
+    private Rigidbody2D rb;
+    private SpriteRenderer spriteRenderer;
+    private Collider2D playerCollider;
+
+    private float horizontalInput;
+    private bool jumpPressed;
+    private GameDataControl gameData;
+
+    [SerializeField] private int numLives = 3;
+    [SerializeField] private float timeLevel = 60f;
+    private float timeWasted = 0f;
+    private int score = 0;
+
+    [SerializeField] private float invulnerabilityTime = 1.5f;
+    private float invulnerabilityTimer = 0f;
+
 
     void Awake()
     {
-        //en awake el acceso a los componentes propios, al ejecutarse antes que el start, para garantizar que se tengan los componentes propios antes de acceder a los de los hijos
         rb = GetComponent<Rigidbody2D>();
-
+        playerCollider = GetComponent<Collider2D>();
     }
+
     void Start()
     {
-        //los componentes de los hijos se acceden en el start una vez que ya se tienen los propios
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        gameData = GameObject.Find("GameDataControl").GetComponent<GameDataControl>();
     }
 
-    // Update is called once per frame
     void Update()
     {
-        inputHorizontal = LeerMovimientoHorizontal();
+        ReadInput();
+        timeWasted += Time.deltaTime;
+
+        if (invulnerabilityTimer > 0f)
+        {
+            invulnerabilityTimer -= Time.deltaTime;
+        }
     }
 
     void FixedUpdate()
     {
-        //se hace aquí para que el movimiento sea más fluido y no dependa de los fps
-        rb.linearVelocity = new Vector2(inputHorizontal * velocidad, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(horizontalInput * moveSpeed, rb.linearVelocity.y);
 
-        if (saltoPulsado)
+        if (jumpPressed)
         {
-            if (EstaEnElSuelo())
+            if (TouchingGround())
             {
-                rb.AddForce(Vector2.up * salto, ForceMode2D.Impulse);
+                rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
             }
-            saltoPulsado = false;
+            jumpPressed = false;
         }
     }
 
     void LateUpdate()
     {
-        //aquí hacemos el flip del sprite para que se vea más natural, ya que si lo hacemos en el FixedUpdate se vería raro
-        if (inputHorizontal < 0)
+        if (horizontalInput > 0f)
         {
-            spriteRenderer.flipX = true; // Voltear el sprite horizontalmente
+            spriteRenderer.flipX = false;
         }
-        else if (inputHorizontal > 0)
+        else if (horizontalInput < 0f)
         {
-            spriteRenderer.flipX = false; // Restaurar la orientación original del sprite
+            spriteRenderer.flipX = true;
         }
     }
 
-    float LeerMovimientoHorizontal()
+    void WinGame()
     {
-        float direccion = 0f;
+        score = numLives * 100 + (int)(timeLevel - timeWasted);
+        gameData.Score = score;
+        gameData.HasWon = true;
+        SceneManager.LoadScene("EndLevel");
+    }
+
+    private void ReadInput()
+    {
+        horizontalInput = 0f;
+
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null)
-        {
-            if (keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed)
-            {
-                direccion = -1f;
-            }
-            else if (keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed)
-            {
-                direccion = 1f;
-            }
+        if (keyboard == null) return;
 
-            if (keyboard.spaceKey.wasPressedThisFrame)
-            {
-                saltoPulsado = true;
-            }
+        if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed)
+        {
+            horizontalInput = 1f;
+        }
+        else if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed)
+        {
+            horizontalInput = -1f;
         }
 
-        Gamepad gamepad = Gamepad.current;
-        if (gamepad != null && gamepad.leftStick.ReadValue().x > 0.1f)
+        if (keyboard.spaceKey.wasPressedThisFrame ||
+            keyboard.wKey.wasPressedThisFrame ||
+            keyboard.upArrowKey.wasPressedThisFrame)
         {
-            direccion = gamepad.leftStick.ReadValue().x;
+            jumpPressed = true;
         }
-
-        return direccion;
     }
 
-    bool EstaEnElSuelo()
+    private bool TouchingGround()
     {
-        //Con un raycast detectamos si el jugador está tocando el suelo
-        Collider2D colliderPlayer = GetComponent<Collider2D>();
-        Vector2 origen = new Vector2(colliderPlayer.bounds.center.x, colliderPlayer.bounds.min.y - 0.02f);
-        RaycastHit2D hit = Physics2D.Raycast(origen, Vector2.down, 0.1f);
+        Vector2 origin = new Vector2(playerCollider.bounds.center.x, playerCollider.bounds.min.y - 0.02f);
+        RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, 0.1f);
 
-        if (hit.collider != null)
+        return hit.collider != null && hit.collider.CompareTag("Ground");
+    }
+
+    public void EndGame()
+    {
+        gameData.HasWon = false;
+        SceneManager.LoadScene("EndLevel");
+    }
+
+    // Lo llama el enemigo cuando choca con el player
+    public void TakeDamage()
+    {
+        if (invulnerabilityTimer > 0f) return;
+
+        numLives--;
+        invulnerabilityTimer = invulnerabilityTime;
+        Debug.Log("Vidas restantes: " + numLives);
+
+        if (numLives <= 0)
         {
-            return true;
+            EndGame();
         }
-        return false;
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if (collision.CompareTag("Goal"))
+        {
+            WinGame();
+        }
     }
 }
