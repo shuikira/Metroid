@@ -29,7 +29,7 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         playerCollider = GetComponent<Collider2D>();
-        animator = GetComponent<Animator>();
+        animator = GetComponentInChildren<Animator>();
     }
 
     void Start()
@@ -147,6 +147,7 @@ public class PlayerController : MonoBehaviour
     }
     void AnimarJugador()
     {
-        
+        animator.SetBool("IsGrounded", TouchingGround());
+        animator.SetBool("IsRunning", horizontalInput != 0f);
     }
 }
