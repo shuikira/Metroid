@@ -8,6 +8,7 @@ TagManager:
   - Enemy
   - Ground
   - Goal
+  - powerup
   layers:
   - Default
   - TransparentFX

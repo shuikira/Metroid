@@ -144,6 +144,12 @@ public class PlayerController : MonoBehaviour
         {
             WinGame();
         }
+        else if (collision.CompareTag("powerup"))
+        {
+            numLives++;
+            Debug.Log("Vidas restantes: " + numLives);
+            Destroy(collision.gameObject);
+        }
     }
     void AnimarJugador()
     {
