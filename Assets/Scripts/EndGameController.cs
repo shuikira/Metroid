@@ -18,8 +18,7 @@ public class EndGameController : MonoBehaviour
 
         string mensajeFinal = gameData.HasWon ? "HAS GANADO!!!" : "UPS...HAS PERDIDO";
 
-        if (gameData.HasWon)
-            mensajeFinal += " PUNTUACIÓN: " + gameData.Score;
+        mensajeFinal += " PUNTUACIÓN: " + gameData.Score;
 
         mensajeFinalTxt.text = mensajeFinal;
     }

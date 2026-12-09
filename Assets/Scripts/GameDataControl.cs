@@ -18,13 +18,17 @@ public class GameDataControl : MonoBehaviour
 
     [Header("Nivel y puntuación")]
     [SerializeField] private float levelTime = 60f;
+    [SerializeField] private int pointsPerPowerUp = 100;
     [SerializeField] private int pointsPerLife = 100;
+    [SerializeField] private int pointsPerSecondLeft = 10;
 
     // Estado de la partida
     private int lives;
     private float timeWasted;
     private int score;
     private bool hasWon;
+    private int collectedPowerUps;
+    private int totalPowerUps;
 
     // Configuración (solo lectura desde otros scripts)
     public float PlayerMoveSpeed => playerMoveSpeed;
@@ -40,8 +44,12 @@ public class GameDataControl : MonoBehaviour
     public int Lives => lives;
     public float TimeWasted => timeWasted;
     public float TimeLeft => Mathf.Max(0f, levelTime - timeWasted);
+    // Puntuación que se guardaría si ganaras ahora: puntos de power ups + bonus por vidas y tiempo sobrante
+    public int CurrentScore => score + lives * pointsPerLife + (int)TimeLeft * pointsPerSecondLeft;
     public int Score { get => score; set => score = value; }
     public bool HasWon { get => hasWon; set => hasWon = value; }
+    public int CollectedPowerUps => collectedPowerUps;
+    public int TotalPowerUps { get => totalPowerUps; set => totalPowerUps = value; }
 
     private void Awake()
     {
@@ -63,6 +71,7 @@ public class GameDataControl : MonoBehaviour
         timeWasted = 0f;
         score = 0;
         hasWon = false;
+        collectedPowerUps = 0;
     }
 
     public void AddTime(float deltaTime)
@@ -82,9 +91,17 @@ public class GameDataControl : MonoBehaviour
         return lives <= 0;
     }
 
+    // Suma los puntos del power up. Devuelve true si ya se han cogido todos
+    public bool CollectPowerUp()
+    {
+        collectedPowerUps++;
+        score += pointsPerPowerUp;
+        return collectedPowerUps >= totalPowerUps;
+    }
+
     public void Win()
     {
-        score = lives * pointsPerLife + (int)TimeLeft;
+        score = CurrentScore;
         hasWon = true;
     }
 

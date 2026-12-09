@@ -27,12 +27,20 @@ public class PlayerController : MonoBehaviour
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         gameData = GameDataControl.Instance;
         gameData.ResetGame();
+        gameData.TotalPowerUps = GameObject.FindGameObjectsWithTag("powerup").Length;
     }
 
     void Update()
     {
         ReadInput();
         gameData.AddTime(Time.deltaTime);
+
+        // Se acabó el tiempo
+        if (gameData.TimeLeft <= 0f)
+        {
+            EndGame();
+            return;
+        }
 
         if (invulnerabilityTimer > 0f)
         {
@@ -154,15 +162,15 @@ public class PlayerController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Goal"))
+        if (collision.CompareTag("powerup"))
         {
-            WinGame();
-        }
-        else if (collision.CompareTag("powerup"))
-        {
-            gameData.AddLife();
-            Debug.Log("Vidas restantes: " + gameData.Lives);
+            bool allCollected = gameData.CollectPowerUp();
             Destroy(collision.gameObject);
+
+            if (allCollected)
+            {
+                WinGame();
+            }
         }
     }
 
