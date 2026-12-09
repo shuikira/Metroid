@@ -4,26 +4,16 @@ using UnityEngine.SceneManagement;
 
 public class PlayerController : MonoBehaviour
 {
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float jumpForce = 5f;
-
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     private Collider2D playerCollider;
-
-    private float horizontalInput;
-    private bool jumpPressed;
     private GameDataControl gameData;
     public Animator animator;
 
-    [SerializeField] private int numLives = 3;
-    [SerializeField] private float timeLevel = 60f;
-    private float timeWasted = 0f;
-    private int score = 0;
-
-    [SerializeField] private float invulnerabilityTime = 1.5f;
+    private float horizontalInput;
+    private bool jumpPressed;
     private float invulnerabilityTimer = 0f;
-
+    private float knockbackTimer = 0f;
 
     void Awake()
     {
@@ -35,17 +25,22 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-        gameData = GameObject.Find("GameDataControl").GetComponent<GameDataControl>();
+        gameData = GameDataControl.Instance;
+        gameData.ResetGame();
     }
 
     void Update()
     {
         ReadInput();
-        timeWasted += Time.deltaTime;
+        gameData.AddTime(Time.deltaTime);
 
         if (invulnerabilityTimer > 0f)
         {
             invulnerabilityTimer -= Time.deltaTime;
+            if (invulnerabilityTimer <= 0f)
+            {
+                spriteRenderer.color = Color.white;
+            }
         }
 
         AnimarJugador();
@@ -53,13 +48,21 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        rb.linearVelocity = new Vector2(horizontalInput * moveSpeed, rb.linearVelocity.y);
+        // Durante el empujón no se controla el movimiento horizontal
+        if (knockbackTimer > 0f)
+        {
+            knockbackTimer -= Time.fixedDeltaTime;
+            jumpPressed = false;
+            return;
+        }
+
+        rb.linearVelocity = new Vector2(horizontalInput * gameData.PlayerMoveSpeed, rb.linearVelocity.y);
 
         if (jumpPressed)
         {
             if (TouchingGround())
             {
-                rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+                rb.AddForce(Vector2.up * gameData.PlayerJumpForce, ForceMode2D.Impulse);
             }
             jumpPressed = false;
         }
@@ -79,9 +82,13 @@ public class PlayerController : MonoBehaviour
 
     void WinGame()
     {
-        score = numLives * 100 + (int)(timeLevel - timeWasted);
-        gameData.Score = score;
-        gameData.HasWon = true;
+        gameData.Win();
+        SceneManager.LoadScene("EndLevel");
+    }
+
+    public void EndGame()
+    {
+        gameData.Lose();
         SceneManager.LoadScene("EndLevel");
     }
 
@@ -117,25 +124,32 @@ public class PlayerController : MonoBehaviour
         return hit.collider != null && hit.collider.CompareTag("Ground");
     }
 
-    public void EndGame()
-    {
-        gameData.HasWon = false;
-        SceneManager.LoadScene("EndLevel");
-    }
-
-    // Lo llama el enemigo cuando choca con el player
-    public void TakeDamage()
+    // Lo llama el enemigo cuando choca con el player (enemyPosition = posición del enemigo)
+    public void TakeDamage(Vector3 enemyPosition)
     {
         if (invulnerabilityTimer > 0f) return;
 
-        numLives--;
-        invulnerabilityTimer = invulnerabilityTime;
-        Debug.Log("Vidas restantes: " + numLives);
+        invulnerabilityTimer = gameData.InvulnerabilityTime;
+        spriteRenderer.color = Color.red;
 
-        if (numLives <= 0)
+        bool dead = gameData.LoseLife();
+        Debug.Log("Vidas restantes: " + gameData.Lives);
+
+        if (dead)
         {
             EndGame();
+            return;
         }
+
+        Knockback(enemyPosition);
+    }
+
+    private void Knockback(Vector3 enemyPosition)
+    {
+        // Empuja en horizontal alejándose del enemigo y un poco hacia arriba
+        float direction = transform.position.x >= enemyPosition.x ? 1f : -1f;
+        rb.linearVelocity = new Vector2(direction * gameData.KnockbackForceX, gameData.KnockbackForceY);
+        knockbackTimer = gameData.KnockbackDuration;
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
@@ -146,11 +160,12 @@ public class PlayerController : MonoBehaviour
         }
         else if (collision.CompareTag("powerup"))
         {
-            numLives++;
-            Debug.Log("Vidas restantes: " + numLives);
+            gameData.AddLife();
+            Debug.Log("Vidas restantes: " + gameData.Lives);
             Destroy(collision.gameObject);
         }
     }
+
     void AnimarJugador()
     {
         animator.SetBool("IsGrounded", TouchingGround());

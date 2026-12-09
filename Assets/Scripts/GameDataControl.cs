@@ -2,19 +2,94 @@ using UnityEngine;
 
 public class GameDataControl : MonoBehaviour
 {
+    public static GameDataControl Instance { get; private set; }
+
+    [Header("Jugador")]
+    [SerializeField] private float playerMoveSpeed = 5f;
+    [SerializeField] private float playerJumpForce = 5f;
+    [SerializeField] private int initialLives = 3;
+    [SerializeField] private float invulnerabilityTime = 1.5f;
+    [SerializeField] private float knockbackForceX = 6f;
+    [SerializeField] private float knockbackForceY = 4f;
+    [SerializeField] private float knockbackDuration = 0.25f;
+
+    [Header("Enemigos")]
+    [SerializeField] private float enemySpeed = 2f;
+
+    [Header("Nivel y puntuación")]
+    [SerializeField] private float levelTime = 60f;
+    [SerializeField] private int pointsPerLife = 100;
+
+    // Estado de la partida
+    private int lives;
+    private float timeWasted;
     private int score;
     private bool hasWon;
 
+    // Configuración (solo lectura desde otros scripts)
+    public float PlayerMoveSpeed => playerMoveSpeed;
+    public float PlayerJumpForce => playerJumpForce;
+    public float InvulnerabilityTime => invulnerabilityTime;
+    public float KnockbackForceX => knockbackForceX;
+    public float KnockbackForceY => knockbackForceY;
+    public float KnockbackDuration => knockbackDuration;
+    public float EnemySpeed => enemySpeed;
+    public float LevelTime => levelTime;
+
+    // Estado de la partida
+    public int Lives => lives;
+    public float TimeWasted => timeWasted;
+    public float TimeLeft => Mathf.Max(0f, levelTime - timeWasted);
     public int Score { get => score; set => score = value; }
     public bool HasWon { get => hasWon; set => hasWon = value; }
 
     private void Awake()
     {
-        int numberInstances = FindObjectsOfType<GameDataControl>().Length;
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
-        if (numberInstances != 1)
-            Destroy(this.gameObject);
-        else
-            DontDestroyOnLoad(this.gameObject);
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        ResetGame();
+    }
+
+    // Se llama al empezar el nivel
+    public void ResetGame()
+    {
+        lives = initialLives;
+        timeWasted = 0f;
+        score = 0;
+        hasWon = false;
+    }
+
+    public void AddTime(float deltaTime)
+    {
+        timeWasted += deltaTime;
+    }
+
+    public void AddLife()
+    {
+        lives++;
+    }
+
+    // Resta una vida. Devuelve true si el jugador se ha quedado sin vidas
+    public bool LoseLife()
+    {
+        lives--;
+        return lives <= 0;
+    }
+
+    public void Win()
+    {
+        score = lives * pointsPerLife + (int)TimeLeft;
+        hasWon = true;
+    }
+
+    public void Lose()
+    {
+        hasWon = false;
     }
 }
