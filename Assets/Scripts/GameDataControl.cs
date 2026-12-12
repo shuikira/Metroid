@@ -30,7 +30,7 @@ public class GameDataControl : MonoBehaviour
     private int collectedPowerUps;
     private int totalPowerUps;
 
-    // Configuración (solo lectura desde otros scripts)
+    //configuración
     public float PlayerMoveSpeed => playerMoveSpeed;
     public float PlayerJumpForce => playerJumpForce;
     public float InvulnerabilityTime => invulnerabilityTime;
@@ -40,11 +40,11 @@ public class GameDataControl : MonoBehaviour
     public float EnemySpeed => enemySpeed;
     public float LevelTime => levelTime;
 
-    // Estado de la partida
+    //estado de la partida
     public int Lives => lives;
     public float TimeWasted => timeWasted;
     public float TimeLeft => Mathf.Max(0f, levelTime - timeWasted);
-    // Puntuación que se guardaría si ganaras ahora: puntos de power ups + bonus por vidas y tiempo sobrante
+    //puntuación que se guardaría si ganaras ahora: puntos de power ups + bonus por vidas y tiempo que sobre
     public int CurrentScore => score + lives * pointsPerLife + (int)TimeLeft * pointsPerSecondLeft;
     public int Score { get => score; set => score = value; }
     public bool HasWon { get => hasWon; set => hasWon = value; }
@@ -64,7 +64,7 @@ public class GameDataControl : MonoBehaviour
         ResetGame();
     }
 
-    // Se llama al empezar el nivel
+    //se llama al empezar el nivel
     public void ResetGame()
     {
         lives = initialLives;
@@ -84,14 +84,12 @@ public class GameDataControl : MonoBehaviour
         lives++;
     }
 
-    // Resta una vida. Devuelve true si el jugador se ha quedado sin vidas
     public bool LoseLife()
     {
         lives--;
         return lives <= 0;
     }
 
-    // Suma los puntos del power up. Devuelve true si ya se han cogido todos
     public bool CollectPowerUp()
     {
         collectedPowerUps++;

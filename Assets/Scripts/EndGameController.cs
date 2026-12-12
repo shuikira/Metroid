@@ -16,9 +16,9 @@ public class EndGameController : MonoBehaviour
             return;
         }
 
-        string mensajeFinal = gameData.HasWon ? "HAS GANADO!!!" : "UPS...HAS PERDIDO";
+        string mensajeFinal = gameData.HasWon ? "¡Conseguiste todos los powerups!" : "Vaya... Inténtalo de nuevo.";
 
-        mensajeFinal += " PUNTUACIÓN: " + gameData.Score;
+        mensajeFinal += "\nPuntuación: " + gameData.Score;
 
         mensajeFinalTxt.text = mensajeFinal;
     }

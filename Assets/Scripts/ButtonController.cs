@@ -3,27 +3,44 @@ using UnityEngine.SceneManagement;
 
 public class ButtonController : MonoBehaviour
 {
+    [SerializeField] private GameObject nextLevelButton;
+
+    void Start()
+    {
+        if (nextLevelButton != null)
+        {
+            //solo se muestra si has ganado y hay un nivel siguiente
+            nextLevelButton.SetActive(!string.IsNullOrEmpty(PlayerController.NextLevel));
+        }
+    }
+
     public void OnPlayButton()
     {
-        // Escena que se carga al pulsar Jugar
+        //escena que se carga al pulsar Jugar
         SceneManager.LoadScene("Level1");
+    }
+
+    public void OnNextLevelButton()
+    {
+        //escena que se carga al pulsar siguiente nivel (en EndLevel)
+        SceneManager.LoadScene(PlayerController.NextLevel);
     }
 
     public void OnMenuButton()
     {
-        // Escena que se carga al pulsar Menú (en Créditos y FinNivel)
+        //escena que se carga al pulsar menú (en créditos y FinNivel)
         SceneManager.LoadScene("Menu");
     }
 
     public void OnCreditsButton()
     {
-        // Escena que se carga al pulsar Créditos en el menú principal
+        //escena que se carga al pulsar créditos en el menú principal
         SceneManager.LoadScene("Credits");
     }
 
     public void OnExitButton()
     {
-        // Ejecución para el botón SALIR
+        //ejecución para el botón salir
         Application.Quit();
     }
 }

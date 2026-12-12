@@ -9,6 +9,8 @@ public class PlayerController : MonoBehaviour
     private Collider2D playerCollider;
     private GameDataControl gameData;
     public Animator animator;
+    [SerializeField] private string nextLevelName = "";
+    public static string NextLevel = "";
 
     private float horizontalInput;
     private bool jumpPressed;
@@ -32,6 +34,9 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        //con el juego en pausa no se lee el teclado ni se cuenta el tiempo
+        if (Time.timeScale == 0f) return;
+
         ReadInput();
         gameData.AddTime(Time.deltaTime);
 
@@ -56,7 +61,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        // Durante el empujón no se controla el movimiento horizontal
+        //durante el empujón no se controla el movimiento horizontal
         if (knockbackTimer > 0f)
         {
             knockbackTimer -= Time.fixedDeltaTime;
@@ -71,6 +76,7 @@ public class PlayerController : MonoBehaviour
             if (TouchingGround())
             {
                 rb.AddForce(Vector2.up * gameData.PlayerJumpForce, ForceMode2D.Impulse);
+                AudioManager.PlayJump();
             }
             jumpPressed = false;
         }
@@ -91,12 +97,18 @@ public class PlayerController : MonoBehaviour
     void WinGame()
     {
         gameData.Win();
+        AudioManager.PlayWin();
+        AudioManager.PauseMusic();
+        NextLevel = nextLevelName;
         SceneManager.LoadScene("EndLevel");
     }
 
     public void EndGame()
     {
         gameData.Lose();
+        AudioManager.PlayLose();
+        AudioManager.PauseMusic();
+        NextLevel = "";
         SceneManager.LoadScene("EndLevel");
     }
 
@@ -132,7 +144,6 @@ public class PlayerController : MonoBehaviour
         return hit.collider != null && hit.collider.CompareTag("Ground");
     }
 
-    // Lo llama el enemigo cuando choca con el player (enemyPosition = posición del enemigo)
     public void TakeDamage(Vector3 enemyPosition)
     {
         if (invulnerabilityTimer > 0f) return;
@@ -143,18 +154,21 @@ public class PlayerController : MonoBehaviour
         bool dead = gameData.LoseLife();
         Debug.Log("Vidas restantes: " + gameData.Lives);
 
+        animator.SetTrigger("Hurt");
+
         if (dead)
         {
             EndGame();
             return;
         }
 
+        AudioManager.PlayHurt();
         Knockback(enemyPosition);
     }
 
     private void Knockback(Vector3 enemyPosition)
     {
-        // Empuja en horizontal alejándose del enemigo y un poco hacia arriba
+        //empuja en horizontal alejándose del enemigo y un poco hacia arriba
         float direction = transform.position.x >= enemyPosition.x ? 1f : -1f;
         rb.linearVelocity = new Vector2(direction * gameData.KnockbackForceX, gameData.KnockbackForceY);
         knockbackTimer = gameData.KnockbackDuration;
@@ -170,6 +184,10 @@ public class PlayerController : MonoBehaviour
             if (allCollected)
             {
                 WinGame();
+            }
+            else
+            {
+                AudioManager.PlayPowerUp();
             }
         }
     }
